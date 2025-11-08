@@ -1,0 +1,80 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy.io import wavfile
+import os  # Para manejar directorios
+
+# Parámetros de la señal original
+f1 = 1000  # Frecuencia de la primera sinusoide (Hz)
+f2 = 1500  # Frecuencia de la segunda sinusoide (Hz)
+fs1 = 4000  # Frecuencia de muestreo adecuada (Hz)
+fs2 = 2000  # Frecuencia de muestreo inadecuada (Hz)
+duracion = 3  # Duración total de la señal (segundos) 
+
+# Tiempo de la señal continua (alta resolución)
+t = np.linspace(0, duracion, 100000)
+
+# Señal suma de senoidales
+y = np.sin(2 * np.pi * f1 * t) + np.sin(2 * np.pi * f2 * t)
+
+# Muestreo adecuado
+t_fs1 = np.arange(0, duracion, 1 / fs1)
+y1 = np.sin(2 * np.pi * f1 * t_fs1) + np.sin(2 * np.pi * f2 * t_fs1)
+
+# Muestreo inadecuado
+t_fs2 = np.arange(0, duracion, 1 / fs2)
+y2 = np.sin(2 * np.pi * f1 * t_fs2) + np.sin(2 * np.pi * f2 * t_fs2)
+
+# Recortar las señales para que solo se muestren los primeros 0.01 segundos
+recorte_tiempo = 0.01  # Duración del tiempo que se va a graficar
+muestras_recorte = int(recorte_tiempo * fs1)  # Número de muestras correspondientes a 0.01 segundos
+muestras_recorte2 = int(0.1 * fs1)
+
+# Recortar las señales a los primeros 0.01 segundos
+t_recortado = t[:muestras_recorte2]
+y_recortada = y[:muestras_recorte2]
+
+t_fs1_recortado = t_fs1[:muestras_recorte]
+y1_recortada = y1[:muestras_recorte]
+
+t_fs2_recortado = t_fs2[:muestras_recorte]
+y2_recortada = y2[:muestras_recorte]
+
+# Graficar las señales recortadas
+plt.figure(figsize=(10, 8))
+
+# Señal continua original
+plt.subplot(3, 1, 1)
+plt.plot(t_recortado, y_recortada, label="Señal Original (Continua)")
+plt.title(f"Señal Original Compuesta por dos Senoides")
+plt.xlabel("Tiempo (s)")
+plt.ylabel("Amplitud")
+plt.legend()
+
+# Señal con muestreo adecuado
+plt.subplot(3, 1, 2)
+plt.stem(t_fs1_recortado, y1_recortada, label="Muestreo Adecuado (4000 Hz)", basefmt=" ", linefmt="b-", markerfmt="bo")
+plt.title(f"Señal Muestreada Adecuadamente a {fs1} Hz (primeros {recorte_tiempo} segundos)")
+plt.xlabel("Tiempo (s)")
+plt.ylabel("Amplitud")
+plt.legend()
+
+# Señal con muestreo inadecuado
+plt.subplot(3, 1, 3)
+plt.stem(t_fs2_recortado, y2_recortada, label="Muestreo Inadecuado (2000 Hz)", basefmt=" ", linefmt="r-", markerfmt="ro")
+plt.title(f"Señal Muestreada Inadecuadamente a {fs2} Hz (primeros {recorte_tiempo} segundos)")
+plt.xlabel("Tiempo (s)")
+plt.ylabel("Amplitud")
+plt.legend()
+
+# Mostrar las gráficas
+plt.tight_layout()
+plt.show()
+
+# Crear la carpeta 'Generados' si no existe
+output_dir = "Generados"
+if not os.path.exists(output_dir):
+    os.makedirs(output_dir)
+
+# Guardar las señales muestreadas como archivos de audio en la carpeta 'Generados'
+wavfile.write(os.path.join(output_dir, 'y1.wav'), fs1, np.int16(y1 / np.max(np.abs(y1)) * 32767))
+wavfile.write(os.path.join(output_dir, 'y2.wav'), fs2, np.int16(y2 / np.max(np.abs(y2)) * 32767))
